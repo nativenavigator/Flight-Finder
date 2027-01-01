@@ -898,7 +898,7 @@ fun ExplorePage() {
                                 modifier = Modifier.width(28.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("—", color = Gray, fontSize = 18.sp)
+                                Text("-", color = Gray, fontSize = 18.sp)
                             }
 
                             Text(
@@ -928,7 +928,7 @@ fun ExplorePage() {
                                 modifier = Modifier.width(28.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("—", color = Gray, fontSize = 12.sp)
+                                Text("-", color = Gray, fontSize = 12.sp)
                             }
 
                             Text(
