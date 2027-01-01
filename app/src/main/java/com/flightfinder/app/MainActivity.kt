@@ -1,8 +1,6 @@
 package com.flightfinder.app
 
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -826,21 +824,280 @@ fun PassengerCounter(
 
 @Composable
 fun ExplorePage() {
+    val context = LocalContext.current
+    var searchExpanded by remember { mutableStateOf(false) }
+    var tripType by remember { mutableStateOf(TripType.ONE_WAY) }
+    var from by remember { mutableStateOf("India") }
+    var destination by remember { mutableStateOf("Anywhere") }
+    var departureDate by remember { mutableStateOf<Long?>(null) }
+    var returnDate by remember { mutableStateOf<Long?>(null) }
+    var showDeparturePicker by remember { mutableStateOf(false) }
+    var showReturnPicker by remember { mutableStateOf(false) }
+    var showPassengerDialog by remember { mutableStateOf(false) }
+    var adults by remember { mutableIntStateOf(1) }
+    var children by remember { mutableIntStateOf(0) }
+    var infants by remember { mutableIntStateOf(0) }
+    var cabinClass by remember { mutableStateOf("Economy") }
+
+    val dateFormat = remember {
+        SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
+    }
+
+    fun dateText(value: Long?): String =
+        value?.let { dateFormat.format(Date(it)) } ?: "Anytime"
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         AppHeader()
-        Spacer(modifier = Modifier.height(30.dp))
+        Spacer(modifier = Modifier.height(22.dp))
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = Color.White,
+            shadowElevation = 3.dp,
+            onClick = { searchExpanded = !searchExpanded }
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "←",
+                        color = Blue,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        from,
+                        color = Navy,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1
+                    )
+                    Text("—", color = Gray, fontSize = 18.sp)
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        destination,
+                        color = Navy,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(7.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Spacer(modifier = Modifier.width(36.dp))
+                    Text(
+                        dateText(departureDate),
+                        color = Gray,
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text("—", color = Gray, fontSize = 12.sp)
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        dateText(returnDate),
+                        color = Gray,
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        if (searchExpanded) {
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TripTypeButton(
+                    "One-way",
+                    tripType == TripType.ONE_WAY,
+                    Modifier.weight(1f)
+                ) {
+                    tripType = TripType.ONE_WAY
+                    returnDate = null
+                }
+
+                TripTypeButton(
+                    "Round-trip",
+                    tripType == TripType.ROUND_TRIP,
+                    Modifier.weight(1f)
+                ) {
+                    tripType = TripType.ROUND_TRIP
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            AirportField(
+                "FROM",
+                from,
+                "Search country, city or airport"
+            ) {
+                from = it
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            AirportField(
+                "DESTINATION",
+                destination,
+                "Search country, city or airport"
+            ) {
+                destination = it
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                DateField(
+                    "FROM DATE",
+                    dateText(departureDate),
+                    Modifier.weight(1f)
+                ) {
+                    showDeparturePicker = true
+                }
+
+                if (tripType == TripType.ROUND_TRIP) {
+                    DateField(
+                        "TO DATE",
+                        dateText(returnDate),
+                        Modifier.weight(1f)
+                    ) {
+                        showReturnPicker = true
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color.White,
+                    shadowElevation = 1.dp,
+                    onClick = { showPassengerDialog = true }
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            "TRAVELERS",
+                            color = Gray,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Text(
+                            "${adults + children + infants} Travelers",
+                            color = Navy,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color.White,
+                    shadowElevation = 1.dp,
+                    onClick = { showPassengerDialog = true }
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            "CLASS",
+                            color = Gray,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Text(
+                            cabinClass,
+                            color = Navy,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Button(
+                onClick = {
+                    if (from.isBlank() || destination.isBlank()) {
+                        Toast.makeText(
+                            context,
+                            "Enter origin and destination",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else if (
+                        tripType == TripType.ROUND_TRIP &&
+                        departureDate != null &&
+                        returnDate != null &&
+                        returnDate!! < departureDate!!
+                    ) {
+                        Toast.makeText(
+                            context,
+                            "Return date must be after departure date",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        Toast.makeText(
+                            context,
+                            "Explore search form ready. Destination search is not connected yet.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth(0.82f)
+                    .height(56.dp),
+                shape = RoundedCornerShape(15.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Blue
+                )
+            ) {
+                Text(
+                    "Search",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(28.dp))
 
         Text(
-            "Explore Anywhere",
+            "Explore destinations",
             color = Navy,
-            fontSize = 25.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontSize = 22.sp,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.align(Alignment.Start)
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -848,15 +1105,53 @@ fun ExplorePage() {
         Text(
             "Discover your next destination.",
             color = Gray,
-            fontSize = 15.sp
+            fontSize = 14.sp,
+            modifier = Modifier.align(Alignment.Start)
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
         ExploreDestination("🌴", "Tropical Getaways")
         ExploreDestination("🏔️", "Mountain Escapes")
         ExploreDestination("🏙️", "Amazing Cities")
         ExploreDestination("🏖️", "Beach Destinations")
+    }
+
+    if (showDeparturePicker) {
+        FlightDatePicker(
+            departureDate,
+            onDismiss = { showDeparturePicker = false }
+        ) {
+            departureDate = it
+            if (returnDate != null && returnDate!! < it) {
+                returnDate = null
+            }
+            showDeparturePicker = false
+        }
+    }
+
+    if (showReturnPicker) {
+        FlightDatePicker(
+            returnDate,
+            onDismiss = { showReturnPicker = false }
+        ) {
+            returnDate = it
+            showReturnPicker = false
+        }
+    }
+
+    if (showPassengerDialog) {
+        PassengerDialog(
+            adults,
+            children,
+            infants,
+            cabinClass,
+            { adults = it },
+            { children = it },
+            { infants = it },
+            { cabinClass = it },
+            { showPassengerDialog = false }
+        )
     }
 }
 
