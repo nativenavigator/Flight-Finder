@@ -1,6 +1,8 @@
 package com.flightfinder.app
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -53,6 +56,100 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun FlightFinderApp() {
+    var showIntro by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        delay(3000)
+        showIntro = false
+    }
+
+    if (showIntro) {
+        IntroPage()
+    } else {
+        MainFlightApp()
+    }
+}
+
+@Composable
+fun IntroPage() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PageBackground)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = Color.White,
+            shadowElevation = 3.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 42.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.flight_logo),
+                    contentDescription = "Flight Finder Airplane Logo",
+                    modifier = Modifier.size(90.dp)
+                )
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Text(
+                    "FLIGHT FINDER",
+                    color = Blue,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    "YOUR JOURNEY STARTS HERE",
+                    color = Gray,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                HorizontalDivider(
+                    modifier = Modifier.fillMaxWidth(0.75f),
+                    color = Color(0xFFDCECF6),
+                    thickness = 1.dp
+                )
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                Text(
+                    "Where would you like to go?",
+                    color = Navy,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(9.dp))
+
+                Text(
+                    "Search • Compare • Fly",
+                    color = Gray,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun MainFlightApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
 
     Scaffold(
@@ -187,9 +284,13 @@ fun FlightsPage() {
         Spacer(modifier = Modifier.height(18.dp))
 
         if (tripType != TripType.MULTI_CITY) {
-            AirportField("FROM", from, "Departure city or airport") { from = it }
+            AirportField("FROM", from, "Departure city or airport") {
+                from = it
+            }
             Spacer(modifier = Modifier.height(10.dp))
-            AirportField("TO", to, "Destination city or airport") { to = it }
+            AirportField("TO", to, "Destination city or airport") {
+                to = it
+            }
         } else {
             Text(
                 "Your flight routes",
@@ -329,10 +430,12 @@ fun FlightsPage() {
                 val datesValid = when (tripType) {
                     TripType.ONE_WAY ->
                         departureDate != null
+
                     TripType.ROUND_TRIP ->
                         departureDate != null &&
                             returnDate != null &&
                             returnDate!! >= departureDate!!
+
                     TripType.MULTI_CITY ->
                         multiCityLegs.all { it.date != null }
                 }
