@@ -868,54 +868,77 @@ fun ExplorePage() {
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        "←",
-                        color = Blue,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        from,
-                        color = Navy,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1
-                    )
-                    Text("—", color = Gray, fontSize = 18.sp)
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        destination,
-                        color = Navy,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1
-                    )
-                }
+                    Box(
+                        modifier = Modifier.width(36.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Text(
+                            "←",
+                            color = Blue,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
 
-                Spacer(modifier = Modifier.height(7.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                from,
+                                color = Navy,
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1
+                            )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Spacer(modifier = Modifier.width(36.dp))
-                    Text(
-                        dateText(departureDate),
-                        color = Gray,
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text("—", color = Gray, fontSize = 12.sp)
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        dateText(returnDate),
-                        color = Gray,
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f)
-                    )
+                            Box(
+                                modifier = Modifier.width(28.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("—", color = Gray, fontSize = 18.sp)
+                            }
+
+                            Text(
+                                destination,
+                                color = Navy,
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(7.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                dateText(departureDate),
+                                color = Gray,
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            Box(
+                                modifier = Modifier.width(28.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("—", color = Gray, fontSize = 12.sp)
+                            }
+
+                            Text(
+                                dateText(returnDate),
+                                color = Gray,
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
             }
         }
