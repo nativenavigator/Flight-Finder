@@ -12,13 +12,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.snapshots.SnapshotStateList
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
@@ -31,11 +30,11 @@ private val Navy = Color(0xFF172D53)
 private val Gray = Color(0xFF687990)
 private val PageBackground = Color(0xFFFAFAFA)
 
-private enum class TripType {
+enum class TripType {
     ONE_WAY, ROUND_TRIP, MULTI_CITY
 }
 
-private class FlightLeg {
+class FlightLeg {
     var from by mutableStateOf("")
     var to by mutableStateOf("")
     var date by mutableStateOf<Long?>(null)
@@ -59,16 +58,13 @@ fun FlightFinderApp() {
     Scaffold(
         containerColor = PageBackground,
         bottomBar = {
-            NavigationBar(
-                containerColor = Color.White
-            ) {
+            NavigationBar(containerColor = Color.White) {
                 NavigationBarItem(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
                     icon = { Text("✈", fontSize = 22.sp) },
                     label = { Text("Flights") }
                 )
-
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
@@ -83,11 +79,7 @@ fun FlightFinderApp() {
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            if (selectedTab == 0) {
-                FlightsPage()
-            } else {
-                ExplorePage()
-            }
+            if (selectedTab == 0) FlightsPage() else ExplorePage()
         }
     }
 }
@@ -103,16 +95,14 @@ fun AppHeader() {
             contentDescription = "Flight Finder Logo",
             modifier = Modifier.size(48.dp)
         )
-
         Text(
-            text = "FLIGHT FINDER",
+            "FLIGHT FINDER",
             color = Blue,
             fontSize = 27.sp,
             fontWeight = FontWeight.ExtraBold
         )
-
         Text(
-            text = "YOUR JOURNEY STARTS HERE",
+            "YOUR JOURNEY STARTS HERE",
             color = Gray,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold
@@ -124,25 +114,20 @@ fun AppHeader() {
 fun FlightsPage() {
     val context = LocalContext.current
 
-    var tripType by remember {
-        mutableStateOf(TripType.ONE_WAY)
-    }
-
+    var tripType by remember { mutableStateOf(TripType.ONE_WAY) }
     var from by remember { mutableStateOf("") }
     var to by remember { mutableStateOf("") }
-
     var departureDate by remember { mutableStateOf<Long?>(null) }
     var returnDate by remember { mutableStateOf<Long?>(null) }
 
     var showDeparturePicker by remember { mutableStateOf(false) }
     var showReturnPicker by remember { mutableStateOf(false) }
-
     var showPassengerDialog by remember { mutableStateOf(false) }
+
     var adults by remember { mutableIntStateOf(1) }
     var children by remember { mutableIntStateOf(0) }
     var infants by remember { mutableIntStateOf(0) }
     var cabinClass by remember { mutableStateOf("Economy") }
-
     var directFlightsOnly by remember { mutableStateOf(false) }
 
     val multiCityLegs = remember {
@@ -154,8 +139,7 @@ fun FlightsPage() {
     }
 
     fun dateText(value: Long?): String {
-        return value?.let { dateFormat.format(Date(it)) }
-            ?: "Select date"
+        return value?.let { dateFormat.format(Date(it)) } ?: "Select date"
     }
 
     Column(
@@ -166,11 +150,10 @@ fun FlightsPage() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         AppHeader()
-
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Find your next flight",
+            "Find your next flight",
             color = Navy,
             fontSize = 23.sp,
             fontWeight = FontWeight.Bold
@@ -183,49 +166,33 @@ fun FlightsPage() {
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             TripTypeButton(
-                text = "One-way",
-                selected = tripType == TripType.ONE_WAY,
-                modifier = Modifier.weight(1f)
-            ) {
-                tripType = TripType.ONE_WAY
-            }
+                "One-way",
+                tripType == TripType.ONE_WAY,
+                Modifier.weight(1f)
+            ) { tripType = TripType.ONE_WAY }
 
             TripTypeButton(
-                text = "Round-trip",
-                selected = tripType == TripType.ROUND_TRIP,
-                modifier = Modifier.weight(1f)
-            ) {
-                tripType = TripType.ROUND_TRIP
-            }
+                "Round-trip",
+                tripType == TripType.ROUND_TRIP,
+                Modifier.weight(1f)
+            ) { tripType = TripType.ROUND_TRIP }
 
             TripTypeButton(
-                text = "Multi-city",
-                selected = tripType == TripType.MULTI_CITY,
-                modifier = Modifier.weight(1f)
-            ) {
-                tripType = TripType.MULTI_CITY
-            }
+                "Multi-city",
+                tripType == TripType.MULTI_CITY,
+                Modifier.weight(1f)
+            ) { tripType = TripType.MULTI_CITY }
         }
 
         Spacer(modifier = Modifier.height(18.dp))
 
         if (tripType != TripType.MULTI_CITY) {
-            AirportField(
-                label = "FROM",
-                value = from,
-                placeholder = "Departure city or airport"
-            ) { from = it }
-
+            AirportField("FROM", from, "Departure city or airport") { from = it }
             Spacer(modifier = Modifier.height(10.dp))
-
-            AirportField(
-                label = "TO",
-                value = to,
-                placeholder = "Destination city or airport"
-            ) { to = it }
+            AirportField("TO", to, "Destination city or airport") { to = it }
         } else {
             Text(
-                text = "Your flight routes",
+                "Your flight routes",
                 color = Navy,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
@@ -233,18 +200,12 @@ fun FlightsPage() {
             )
 
             multiCityLegs.forEachIndexed { index, leg ->
-                MultiCityRoute(
-                    number = index + 1,
-                    leg = leg,
-                    dateFormat = dateFormat
-                )
+                MultiCityRoute(index + 1, leg, dateFormat)
             }
 
             if (multiCityLegs.size < 6) {
                 TextButton(
-                    onClick = {
-                        multiCityLegs.add(FlightLeg())
-                    },
+                    onClick = { multiCityLegs.add(FlightLeg()) },
                     modifier = Modifier.align(Alignment.Start)
                 ) {
                     Text("+ Add another city", color = Blue)
@@ -271,18 +232,18 @@ fun FlightsPage() {
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 DateField(
-                    label = "DEPARTURE",
-                    value = dateText(departureDate),
-                    modifier = Modifier.weight(1f)
+                    "DEPARTURE",
+                    dateText(departureDate),
+                    Modifier.weight(1f)
                 ) {
                     showDeparturePicker = true
                 }
 
                 if (tripType == TripType.ROUND_TRIP) {
                     DateField(
-                        label = "RETURN",
-                        value = dateText(returnDate),
-                        modifier = Modifier.weight(1f)
+                        "RETURN",
+                        dateText(returnDate),
+                        Modifier.weight(1f)
                     ) {
                         showReturnPicker = true
                     }
@@ -301,26 +262,19 @@ fun FlightsPage() {
         ) {
             Column(modifier = Modifier.padding(15.dp)) {
                 Text(
-                    text = "PASSENGERS & CABIN CLASS",
+                    "PASSENGERS & CABIN CLASS",
                     color = Gray,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
-
                 Spacer(modifier = Modifier.height(6.dp))
-
                 Text(
-                    text = "$adults Adults · $children Children · $infants Infants",
+                    "$adults Adults · $children Children · $infants Infants",
                     color = Navy,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
-
-                Text(
-                    text = cabinClass,
-                    color = Gray,
-                    fontSize = 13.sp
-                )
+                Text(cabinClass, color = Gray, fontSize = 13.sp)
             }
         }
 
@@ -333,32 +287,25 @@ fun FlightsPage() {
             shadowElevation = 1.dp
         ) {
             Row(
-                modifier = Modifier.padding(
-                    horizontal = 15.dp,
-                    vertical = 13.dp
-                ),
+                modifier = Modifier.padding(15.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Direct flights only",
+                        "Direct flights only",
                         color = Navy,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
-
                     Text(
-                        text = "Show non-stop flights only",
+                        "Show non-stop flights only",
                         color = Gray,
                         fontSize = 12.sp
                     )
                 }
-
                 Switch(
                     checked = directFlightsOnly,
-                    onCheckedChange = {
-                        directFlightsOnly = it
-                    },
+                    onCheckedChange = { directFlightsOnly = it },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
                         checkedTrackColor = Blue
@@ -379,10 +326,33 @@ fun FlightsPage() {
                     from.isNotBlank() && to.isNotBlank()
                 }
 
+                val datesValid = when (tripType) {
+                    TripType.ONE_WAY ->
+                        departureDate != null
+                    TripType.ROUND_TRIP ->
+                        departureDate != null &&
+                            returnDate != null &&
+                            returnDate!! >= departureDate!!
+                    TripType.MULTI_CITY ->
+                        multiCityLegs.all { it.date != null }
+                }
+
                 if (!valid) {
                     Toast.makeText(
                         context,
                         "Please enter departure and destination",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else if (!datesValid) {
+                    Toast.makeText(
+                        context,
+                        "Please select valid travel dates",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else if (infants > adults) {
+                    Toast.makeText(
+                        context,
+                        "Infants cannot exceed adults",
                         Toast.LENGTH_LONG
                     ).show()
                 } else {
@@ -397,65 +367,57 @@ fun FlightsPage() {
                 .fillMaxWidth()
                 .height(54.dp),
             shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Blue
-            )
+            colors = ButtonDefaults.buttonColors(containerColor = Blue)
         ) {
             Text(
-                text = "Search Flights",
+                "Search Flights",
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold
             )
         }
 
         Spacer(modifier = Modifier.height(18.dp))
-
         Text(
-            text = "Search • Compare • Fly",
+            "Search • Compare • Fly",
             color = Gray,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold
         )
-
         Spacer(modifier = Modifier.height(12.dp))
     }
 
     if (showDeparturePicker) {
         FlightDatePicker(
-            initialDate = departureDate,
-            onDismiss = { showDeparturePicker = false },
-            onDateSelected = {
-                departureDate = it
-                if (returnDate != null && returnDate!! < it) {
-                    returnDate = null
-                }
-                showDeparturePicker = false
-            }
-        )
+            departureDate,
+            onDismiss = { showDeparturePicker = false }
+        ) {
+            departureDate = it
+            if (returnDate != null && returnDate!! < it) returnDate = null
+            showDeparturePicker = false
+        }
     }
 
     if (showReturnPicker) {
         FlightDatePicker(
-            initialDate = returnDate,
-            onDismiss = { showReturnPicker = false },
-            onDateSelected = {
-                returnDate = it
-                showReturnPicker = false
-            }
-        )
+            returnDate,
+            onDismiss = { showReturnPicker = false }
+        ) {
+            returnDate = it
+            showReturnPicker = false
+        }
     }
 
     if (showPassengerDialog) {
         PassengerDialog(
-            adults = adults,
-            children = children,
-            infants = infants,
-            cabinClass = cabinClass,
-            onAdultsChange = { adults = it },
-            onChildrenChange = { children = it },
-            onInfantsChange = { infants = it },
-            onCabinChange = { cabinClass = it },
-            onDismiss = { showPassengerDialog = false }
+            adults,
+            children,
+            infants,
+            cabinClass,
+            { adults = it },
+            { children = it },
+            { infants = it },
+            { cabinClass = it },
+            { showPassengerDialog = false }
         )
     }
 }
@@ -477,12 +439,7 @@ fun TripTypeButton(
             contentColor = if (selected) Color.White else Navy
         )
     ) {
-        Text(
-            text = text,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
-        )
+        Text(text, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -527,16 +484,14 @@ fun DateField(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = label,
+                label,
                 color = Gray,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold
             )
-
             Spacer(modifier = Modifier.height(5.dp))
-
             Text(
-                text = value,
+                value,
                 color = Navy,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
@@ -557,14 +512,11 @@ fun MultiCityRoute(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 10.dp)
-            .background(
-                Color.White,
-                RoundedCornerShape(14.dp)
-            )
+            .background(Color.White, RoundedCornerShape(14.dp))
             .padding(12.dp)
     ) {
         Text(
-            text = "FLIGHT $number",
+            "FLIGHT $number",
             color = Blue,
             fontWeight = FontWeight.Bold,
             fontSize = 12.sp
@@ -595,11 +547,9 @@ fun MultiCityRoute(
         Spacer(modifier = Modifier.height(8.dp))
 
         DateField(
-            label = "DEPARTURE DATE",
-            value = leg.date?.let {
-                dateFormat.format(Date(it))
-            } ?: "Select date",
-            modifier = Modifier.fillMaxWidth()
+            "DEPARTURE DATE",
+            leg.date?.let { dateFormat.format(Date(it)) } ?: "Select date",
+            Modifier.fillMaxWidth()
         ) {
             showDatePicker = true
         }
@@ -607,16 +557,16 @@ fun MultiCityRoute(
 
     if (showDatePicker) {
         FlightDatePicker(
-            initialDate = leg.date,
-            onDismiss = { showDatePicker = false },
-            onDateSelected = {
-                leg.date = it
-                showDatePicker = false
-            }
-        )
+            leg.date,
+            onDismiss = { showDatePicker = false }
+        ) {
+            leg.date = it
+            showDatePicker = false
+        }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FlightDatePicker(
     initialDate: Long?,
@@ -646,10 +596,7 @@ fun FlightDatePicker(
             }
         }
     ) {
-        DatePicker(
-            state = dateState,
-            showModeToggle = true
-        )
+        DatePicker(state = dateState, showModeToggle = true)
     }
 }
 
@@ -665,6 +612,8 @@ fun PassengerDialog(
     onCabinChange: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var expanded by remember { mutableStateOf(false) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -687,8 +636,6 @@ fun PassengerDialog(
                     color = Navy,
                     fontWeight = FontWeight.Bold
                 )
-
-                var expanded by remember { mutableStateOf(false) }
 
                 Box {
                     OutlinedButton(
@@ -743,7 +690,7 @@ fun PassengerCounter(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = label,
+            label,
             modifier = Modifier.weight(1f),
             color = Navy,
             fontWeight = FontWeight.Medium
@@ -758,10 +705,10 @@ fun PassengerCounter(
         }
 
         Text(
-            text = count.toString(),
+            count.toString(),
             modifier = Modifier.width(38.dp),
             color = Navy,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            textAlign = TextAlign.Center
         )
 
         OutlinedButton(
@@ -784,11 +731,10 @@ fun ExplorePage() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         AppHeader()
-
         Spacer(modifier = Modifier.height(30.dp))
 
         Text(
-            text = "Explore Anywhere",
+            "Explore Anywhere",
             color = Navy,
             fontSize = 25.sp,
             fontWeight = FontWeight.ExtraBold
@@ -797,7 +743,7 @@ fun ExplorePage() {
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Discover your next destination.",
+            "Discover your next destination.",
             color = Gray,
             fontSize = 15.sp
         )
@@ -829,11 +775,9 @@ fun ExploreDestination(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(emoji, fontSize = 30.sp)
-
             Spacer(modifier = Modifier.width(16.dp))
-
             Text(
-                text = title,
+                title,
                 color = Navy,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold
