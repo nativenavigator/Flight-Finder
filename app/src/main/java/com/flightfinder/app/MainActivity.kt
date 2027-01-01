@@ -1,8 +1,10 @@
 package com.flightfinder.app
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,19 +12,34 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private val Blue = Color(0xFF198FD0)
 private val Navy = Color(0xFF172D53)
 private val Gray = Color(0xFF687990)
-private val LightBackground = Color(0xFFFAFAFA)
+private val PageBackground = Color(0xFFFAFAFA)
+
+private enum class TripType {
+    ONE_WAY, ROUND_TRIP, MULTI_CITY
+}
+
+private class FlightLeg {
+    var from by mutableStateOf("")
+    var to by mutableStateOf("")
+    var date by mutableStateOf<Long?>(null)
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,7 +57,7 @@ fun FlightFinderApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
 
     Scaffold(
-        containerColor = LightBackground,
+        containerColor = PageBackground,
         bottomBar = {
             NavigationBar(
                 containerColor = Color.White
@@ -48,28 +65,28 @@ fun FlightFinderApp() {
                 NavigationBarItem(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    icon = { Text("✈", fontSize = 23.sp) },
+                    icon = { Text("✈", fontSize = 22.sp) },
                     label = { Text("Flights") }
                 )
 
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    icon = { Text("🌍", fontSize = 23.sp) },
+                    icon = { Text("🌍", fontSize = 22.sp) },
                     label = { Text("Explore Anywhere") }
                 )
             }
         }
     ) { padding ->
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            when (selectedTab) {
-                0 -> FlightsPage()
-                1 -> ExplorePage()
+            if (selectedTab == 0) {
+                FlightsPage()
+            } else {
+                ExplorePage()
             }
         }
     }
@@ -84,20 +101,20 @@ fun AppHeader() {
         Image(
             painter = painterResource(R.drawable.flight_logo),
             contentDescription = "Flight Finder Logo",
-            modifier = Modifier.size(54.dp)
+            modifier = Modifier.size(48.dp)
         )
 
         Text(
             text = "FLIGHT FINDER",
             color = Blue,
-            fontSize = 29.sp,
+            fontSize = 27.sp,
             fontWeight = FontWeight.ExtraBold
         )
 
         Text(
             text = "YOUR JOURNEY STARTS HERE",
             color = Gray,
-            fontSize = 12.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold
         )
     }
@@ -105,55 +122,277 @@ fun AppHeader() {
 
 @Composable
 fun FlightsPage() {
+    val context = LocalContext.current
+
+    var tripType by remember {
+        mutableStateOf(TripType.ONE_WAY)
+    }
+
     var from by remember { mutableStateOf("") }
     var to by remember { mutableStateOf("") }
+
+    var departureDate by remember { mutableStateOf<Long?>(null) }
+    var returnDate by remember { mutableStateOf<Long?>(null) }
+
+    var showDeparturePicker by remember { mutableStateOf(false) }
+    var showReturnPicker by remember { mutableStateOf(false) }
+
+    var showPassengerDialog by remember { mutableStateOf(false) }
+    var adults by remember { mutableIntStateOf(1) }
+    var children by remember { mutableIntStateOf(0) }
+    var infants by remember { mutableIntStateOf(0) }
+    var cabinClass by remember { mutableStateOf("Economy") }
+
+    var directFlightsOnly by remember { mutableStateOf(false) }
+
+    val multiCityLegs = remember {
+        mutableStateListOf(FlightLeg(), FlightLeg())
+    }
+
+    val dateFormat = remember {
+        SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
+    }
+
+    fun dateText(value: Long?): String {
+        return value?.let { dateFormat.format(Date(it)) }
+            ?: "Select date"
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         AppHeader()
 
-        Spacer(modifier = Modifier.height(35.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Where would you like to go?",
+            text = "Find your next flight",
             color = Navy,
             fontSize = 23.sp,
             fontWeight = FontWeight.Bold
         )
 
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
-        OutlinedTextField(
-            value = from,
-            onValueChange = { from = it },
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("From") },
-            placeholder = { Text("Departure city or airport") },
-            shape = RoundedCornerShape(14.dp),
-            singleLine = true
-        )
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            TripTypeButton(
+                text = "One-way",
+                selected = tripType == TripType.ONE_WAY,
+                modifier = Modifier.weight(1f)
+            ) {
+                tripType = TripType.ONE_WAY
+            }
 
-        Spacer(modifier = Modifier.height(12.dp))
+            TripTypeButton(
+                text = "Round-trip",
+                selected = tripType == TripType.ROUND_TRIP,
+                modifier = Modifier.weight(1f)
+            ) {
+                tripType = TripType.ROUND_TRIP
+            }
 
-        OutlinedTextField(
-            value = to,
-            onValueChange = { to = it },
+            TripTypeButton(
+                text = "Multi-city",
+                selected = tripType == TripType.MULTI_CITY,
+                modifier = Modifier.weight(1f)
+            ) {
+                tripType = TripType.MULTI_CITY
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        if (tripType != TripType.MULTI_CITY) {
+            AirportField(
+                label = "FROM",
+                value = from,
+                placeholder = "Departure city or airport"
+            ) { from = it }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            AirportField(
+                label = "TO",
+                value = to,
+                placeholder = "Destination city or airport"
+            ) { to = it }
+        } else {
+            Text(
+                text = "Your flight routes",
+                color = Navy,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.Start)
+            )
+
+            multiCityLegs.forEachIndexed { index, leg ->
+                MultiCityRoute(
+                    number = index + 1,
+                    leg = leg,
+                    dateFormat = dateFormat
+                )
+            }
+
+            if (multiCityLegs.size < 6) {
+                TextButton(
+                    onClick = {
+                        multiCityLegs.add(FlightLeg())
+                    },
+                    modifier = Modifier.align(Alignment.Start)
+                ) {
+                    Text("+ Add another city", color = Blue)
+                }
+            }
+
+            if (multiCityLegs.size > 2) {
+                TextButton(
+                    onClick = {
+                        multiCityLegs.removeAt(multiCityLegs.lastIndex)
+                    },
+                    modifier = Modifier.align(Alignment.Start)
+                ) {
+                    Text("Remove last route", color = Gray)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        if (tripType != TripType.MULTI_CITY) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                DateField(
+                    label = "DEPARTURE",
+                    value = dateText(departureDate),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    showDeparturePicker = true
+                }
+
+                if (tripType == TripType.ROUND_TRIP) {
+                    DateField(
+                        label = "RETURN",
+                        value = dateText(returnDate),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        showReturnPicker = true
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("To") },
-            placeholder = { Text("Destination city or airport") },
             shape = RoundedCornerShape(14.dp),
-            singleLine = true
-        )
+            color = Color.White,
+            shadowElevation = 1.dp,
+            onClick = { showPassengerDialog = true }
+        ) {
+            Column(modifier = Modifier.padding(15.dp)) {
+                Text(
+                    text = "PASSENGERS & CABIN CLASS",
+                    color = Gray,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
 
-        Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "$adults Adults · $children Children · $infants Infants",
+                    color = Navy,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    text = cabinClass,
+                    color = Gray,
+                    fontSize = 13.sp
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(15.dp))
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = Color.White,
+            shadowElevation = 1.dp
+        ) {
+            Row(
+                modifier = Modifier.padding(
+                    horizontal = 15.dp,
+                    vertical = 13.dp
+                ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Direct flights only",
+                        color = Navy,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        text = "Show non-stop flights only",
+                        color = Gray,
+                        fontSize = 12.sp
+                    )
+                }
+
+                Switch(
+                    checked = directFlightsOnly,
+                    onCheckedChange = {
+                        directFlightsOnly = it
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = Blue
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
 
         Button(
-            onClick = { },
+            onClick = {
+                val valid = if (tripType == TripType.MULTI_CITY) {
+                    multiCityLegs.all {
+                        it.from.isNotBlank() && it.to.isNotBlank()
+                    }
+                } else {
+                    from.isNotBlank() && to.isNotBlank()
+                }
+
+                if (!valid) {
+                    Toast.makeText(
+                        context,
+                        "Please enter departure and destination",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    Toast.makeText(
+                        context,
+                        "Search form ready. Flight search API is not connected yet.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(54.dp),
@@ -169,14 +408,369 @@ fun FlightsPage() {
             )
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
         Text(
             text = "Search • Compare • Fly",
             color = Gray,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold
         )
+
+        Spacer(modifier = Modifier.height(12.dp))
+    }
+
+    if (showDeparturePicker) {
+        FlightDatePicker(
+            initialDate = departureDate,
+            onDismiss = { showDeparturePicker = false },
+            onDateSelected = {
+                departureDate = it
+                if (returnDate != null && returnDate!! < it) {
+                    returnDate = null
+                }
+                showDeparturePicker = false
+            }
+        )
+    }
+
+    if (showReturnPicker) {
+        FlightDatePicker(
+            initialDate = returnDate,
+            onDismiss = { showReturnPicker = false },
+            onDateSelected = {
+                returnDate = it
+                showReturnPicker = false
+            }
+        )
+    }
+
+    if (showPassengerDialog) {
+        PassengerDialog(
+            adults = adults,
+            children = children,
+            infants = infants,
+            cabinClass = cabinClass,
+            onAdultsChange = { adults = it },
+            onChildrenChange = { children = it },
+            onInfantsChange = { infants = it },
+            onCabinChange = { cabinClass = it },
+            onDismiss = { showPassengerDialog = false }
+        )
+    }
+}
+
+@Composable
+fun TripTypeButton(
+    text: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(45.dp),
+        contentPadding = PaddingValues(horizontal = 3.dp),
+        shape = RoundedCornerShape(10.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (selected) Blue else Color(0xFFEAF2F8),
+            contentColor = if (selected) Color.White else Navy
+        )
+    ) {
+        Text(
+            text = text,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun AirportField(
+    label: String,
+    value: String,
+    placeholder: String,
+    onValueChange: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(label) },
+        placeholder = { Text(placeholder) },
+        singleLine = true,
+        shape = RoundedCornerShape(13.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Blue,
+            focusedLabelColor = Blue
+        )
+    )
+}
+
+@Composable
+fun DateField(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier.height(75.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = Color.White,
+        shadowElevation = 1.dp,
+        onClick = onClick
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = label,
+                color = Gray,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(5.dp))
+
+            Text(
+                text = value,
+                color = Navy,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+fun MultiCityRoute(
+    number: Int,
+    leg: FlightLeg,
+    dateFormat: SimpleDateFormat
+) {
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp)
+            .background(
+                Color.White,
+                RoundedCornerShape(14.dp)
+            )
+            .padding(12.dp)
+    ) {
+        Text(
+            text = "FLIGHT $number",
+            color = Blue,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = leg.from,
+            onValueChange = { leg.from = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("From") },
+            singleLine = true,
+            shape = RoundedCornerShape(10.dp)
+        )
+
+        Spacer(modifier = Modifier.height(7.dp))
+
+        OutlinedTextField(
+            value = leg.to,
+            onValueChange = { leg.to = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("To") },
+            singleLine = true,
+            shape = RoundedCornerShape(10.dp)
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        DateField(
+            label = "DEPARTURE DATE",
+            value = leg.date?.let {
+                dateFormat.format(Date(it))
+            } ?: "Select date",
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            showDatePicker = true
+        }
+    }
+
+    if (showDatePicker) {
+        FlightDatePicker(
+            initialDate = leg.date,
+            onDismiss = { showDatePicker = false },
+            onDateSelected = {
+                leg.date = it
+                showDatePicker = false
+            }
+        )
+    }
+}
+
+@Composable
+fun FlightDatePicker(
+    initialDate: Long?,
+    onDismiss: () -> Unit,
+    onDateSelected: (Long) -> Unit
+) {
+    val dateState = rememberDatePickerState(
+        initialSelectedDateMillis = initialDate
+    )
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    dateState.selectedDateMillis?.let {
+                        onDateSelected(it)
+                    }
+                }
+            ) {
+                Text("OK", color = Blue)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    ) {
+        DatePicker(
+            state = dateState,
+            showModeToggle = true
+        )
+    }
+}
+
+@Composable
+fun PassengerDialog(
+    adults: Int,
+    children: Int,
+    infants: Int,
+    cabinClass: String,
+    onAdultsChange: (Int) -> Unit,
+    onChildrenChange: (Int) -> Unit,
+    onInfantsChange: (Int) -> Unit,
+    onCabinChange: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                "Passengers & Cabin Class",
+                color = Navy,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column {
+                PassengerCounter("Adults", adults, 1, 9, onAdultsChange)
+                PassengerCounter("Children", children, 0, 8, onChildrenChange)
+                PassengerCounter("Infants", infants, 0, 8, onInfantsChange)
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    "Cabin Class",
+                    color = Navy,
+                    fontWeight = FontWeight.Bold
+                )
+
+                var expanded by remember { mutableStateOf(false) }
+
+                Box {
+                    OutlinedButton(
+                        onClick = { expanded = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(cabinClass)
+                    }
+
+                    DropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false }
+                    ) {
+                        listOf(
+                            "Economy",
+                            "Premium Economy",
+                            "Business",
+                            "First Class"
+                        ).forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option) },
+                                onClick = {
+                                    onCabinChange(option)
+                                    expanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Done", color = Blue)
+            }
+        }
+    )
+}
+
+@Composable
+fun PassengerCounter(
+    label: String,
+    count: Int,
+    min: Int,
+    max: Int,
+    onChange: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            color = Navy,
+            fontWeight = FontWeight.Medium
+        )
+
+        OutlinedButton(
+            onClick = { if (count > min) onChange(count - 1) },
+            contentPadding = PaddingValues(0.dp),
+            modifier = Modifier.size(38.dp)
+        ) {
+            Text("−")
+        }
+
+        Text(
+            text = count.toString(),
+            modifier = Modifier.width(38.dp),
+            color = Navy,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+
+        OutlinedButton(
+            onClick = { if (count < max) onChange(count + 1) },
+            contentPadding = PaddingValues(0.dp),
+            modifier = Modifier.size(38.dp)
+        ) {
+            Text("+")
+        }
     }
 }
 
@@ -191,7 +785,7 @@ fun ExplorePage() {
     ) {
         AppHeader()
 
-        Spacer(modifier = Modifier.height(35.dp))
+        Spacer(modifier = Modifier.height(30.dp))
 
         Text(
             text = "Explore Anywhere",
@@ -200,7 +794,7 @@ fun ExplorePage() {
             fontWeight = FontWeight.ExtraBold
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Text(
             text = "Discover your next destination.",
@@ -208,7 +802,7 @@ fun ExplorePage() {
             fontSize = 15.sp
         )
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         ExploreDestination("🌴", "Tropical Getaways")
         ExploreDestination("🏔️", "Mountain Escapes")
